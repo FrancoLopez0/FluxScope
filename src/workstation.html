@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FluxScope · PCB field workstation</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#080f1b;--panel:#101b2a;--line:#26374a;--muted:#91a8bd;--ink:#e1edf6;--mint:#79e6c2;--amber:#f6b95e}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,Segoe UI,sans-serif}header{height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#101a28;gap:15px}.brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:700;letter-spacing:-.8px}.logo{width:36px;height:36px;border:1px solid #287369;background:#163c40;border-radius:10px;display:grid;place-items:center}.tag{font-size:10px;letter-spacing:1.4px;color:var(--muted);font-weight:700;text-transform:uppercase}.actions,.row{display:flex;align-items:center;gap:8px}button,.button,select,input{font:inherit}button,.button,select,input[type=number]{background:#152438;color:var(--ink);border:1px solid #344a60;border-radius:7px;padding:9px 11px}button,.button{cursor:pointer;font-weight:650;font-size:13px}button:hover,.button:hover{filter:brightness(1.15)}.primary{background:var(--mint);color:#0b2924;border-color:var(--mint)}button:disabled{opacity:.5;cursor:wait}input[type=file]{display:none}
+main{max-width:1800px;margin:auto;padding:20px 24px}.intro{display:flex;align-items:end;justify-content:space-between;margin-bottom:17px;gap:12px}h1{font-size:27px;letter-spacing:-1px;margin:3px 0 0}p{margin:0;color:var(--muted);line-height:1.5}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.side{padding:16px;align-self:start}.section{font-weight:700;font-size:15px;margin-bottom:12px}.label{display:block;font-size:12px;color:#a1b6c9;margin:12px 0 5px}.wide{width:100%;min-width:0}.file{font-size:12px;overflow-wrap:anywhere;color:#c3d6e5}.rule{height:1px;background:var(--line);margin:17px 0}.small{font-size:12px;color:var(--muted);line-height:1.5}.side .primary{margin-top:14px}.work{min-width:0}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.seg{display:flex;background:#0a1422;border:1px solid #2b4055;border-radius:8px;padding:3px;gap:2px}.seg button{border:0;background:transparent;padding:6px 11px;color:var(--muted)}.seg button.active{background:#23473f;color:#91f1d1}.stage{height:clamp(350px,53vh,680px);position:relative;background:#091523;background-image:linear-gradient(#26394b50 1px,transparent 1px),linear-gradient(90deg,#26394b50 1px,transparent 1px);background-size:20px 20px;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.hint{position:absolute;left:12px;top:10px;color:#a5bace;font:11px ui-monospace,Consolas,monospace;background:#101b2acb;padding:5px 8px;border-radius:5px;pointer-events:none}.probe{position:absolute;display:none;pointer-events:none;background:#101c2bf0;border:1px solid #456079;border-radius:6px;padding:6px 9px;font:12px ui-monospace,Consolas,monospace;white-space:nowrap}.legend{padding:11px 15px;border-top:1px solid var(--line)}.bar{height:8px;border-radius:6px;background:linear-gradient(90deg,#081939,#15469a,#167fcb,#15c7c7,#8de399,#f3e45c,#f89339,#e74340);margin:7px 0 4px}.ticks{display:flex;justify-content:space-between;color:var(--muted);font:11px ui-monospace,Consolas,monospace}.layers{display:flex;gap:13px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);font-size:12px;color:#afc4d6}.layers label{display:flex;align-items:center;gap:4px}.layers input{accent-color:var(--mint)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.metric{padding:12px 13px}.metric span{font-size:10px;color:var(--muted);letter-spacing:.7px;text-transform:uppercase}.metric b{font-size:20px;display:block;letter-spacing:-.5px;margin:3px 0}.notice{margin-top:12px;padding:12px 14px;border:1px solid #5a4630;border-radius:9px;background:#211e1a;color:#f3ce92;font-size:12px;line-height:1.55}.notice.ok{background:#122820;border-color:#285843;color:#a5e9c6}.notice strong{font-size:13px}.error{color:#ff9b91;font-size:12px;margin-top:8px}.status{font-size:11px;color:var(--mint);font-weight:700}.key{display:inline-block;width:13px;height:3px;border-radius:3px;margin-right:4px;vertical-align:middle}.trace{background:#e9f8ff}.return{background:#f6b95e}.plane{background:#548b73}.risk{background:#ff6f65}a{color:var(--mint)}@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}.side .section,.side .rule,.side .small,.side .error{grid-column:1/-1}.side .label{margin:5px 0}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:12px}header{padding:0 12px}.tag.hide{display:none}.stage{height:400px}}
+[hidden]{display:none!important}
+input[type=search]{background:#152438;color:var(--ink);border:1px solid #344a60;border-radius:7px;padding:9px 11px}input[type=range]{accent-color:var(--mint)}
+</style></head><body>
+<header><div class="brand"><div class="logo"><svg width="26" height="22" viewBox="0 0 26 22" fill="none"><path d="M1 12h5l3-8 5 15 4-12 3 5h4" stroke="#79e6c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>FluxScope <span class="tag hide">PCB workstation</span></div><div class="actions"><select id="demo" aria-label="Demo board"><option value="slotted">Demo · slotted GND</option><option value="solid">Demo · solid GND</option><option value="custom" disabled>Custom PCB</option></select><label class="button primary">Open PCB<input id="file" type="file" accept=".kicad_pcb"></label></div></header>
+<main><div class="intro"><div><div class="tag">Electromagnetic analysis</div><h1>Return current explorer</h1><p class="small">Inspect sheet current density and compare magnetic fields.</p></div><div class="status" id="status">Loading</div></div>
+<div class="layout"><aside class="panel side"><div class="section">Analysis settings</div><div><div class="small">Board</div><div class="file" id="filename">demo-slotted.kicad_pcb</div></div>
+<div><label class="label" for="model">Return model</label><select class="wide" id="model"><option value="sheet">Distributed AC sheet</option><option value="filament">Estimated filament</option></select></div>
+<div><label class="label" for="pathSearch">Find track by net or ID</label><input class="wide" id="pathSearch" type="search" placeholder="Search paths"></div>
+<div><label class="label" for="path">Forward track path</label><select class="wide" id="path"></select></div>
+<div><label class="label" for="plane">Return copper zone</label><select class="wide" id="plane"></select></div>
+<div><label class="label" for="amps">Current (A)</label><input class="wide" id="amps" type="number" value="1" min="-1000" max="1000" step=".1"></div>
+<div><label class="label" for="height">Probe height (mm)</label><input class="wide" id="height" type="number" value="1" min=".05" max="100" step=".05"></div>
+<div><label class="label" for="sep">Layer separation (mm)</label><input class="wide" id="sep" type="number" value="1.6" min=".01" max="100" step=".1"></div>
+<div class="sheet"><label class="label" for="frequency">Frequency (Hz)</label><input class="wide" id="frequency" type="number" value="100000" min="0" max="100000000" step="any"><input class="wide" id="freqSlider" type="range" min="0" max="100" value="63" aria-label="Logarithmic frequency"><div class="small">DC · 1 Hz – 100 MHz</div></div>
+<div class="sheet"><label class="label" for="copper">Copper thickness (µm)</label><input class="wide" id="copper" type="number" value="35" min="1" max="500" step="any"></div>
+<div class="sheet"><label class="label" for="window">Mesh margin (mm)</label><input class="wide" id="window" type="number" value="12" min="2" max="100" step="any"></div>
+<button id="run" class="wide primary">Calculate fields</button><div id="error" class="error" role="alert"></div>
+<div class="rule"></div><div class="small" id="modelHelp">The sheet model solves complex current conservation within the mesh window. Its outer boundary is insulated. Local inductance is heuristic. Endpoint contacts are assumed.</div><a class="small" id="download" href="/demo-slotted.kicad_pcb" download>Download demo PCB</a></aside>
+<section class="work"><div class="panel"><div class="toolbar"><div class="seg" id="dim"><button data-mode="2d" class="active">2D layout</button><button data-mode="3d">3D view</button></div><div class="seg" id="fieldmode"><button data-mode="density" class="active">Current density</button><button data-mode="combined">With return</button><button data-mode="forward">Trace only</button><button data-mode="difference">Difference</button></div><div class="row"><button id="focus">Focus analysis</button><button id="reset">Full board</button></div></div>
+<div class="stage" id="stage"><canvas id="canvas"></canvas><div class="hint" id="hint">XY · mm</div><div class="probe" id="probe"></div></div>
+<div class="layers"><label><input id="showPlane" type="checkbox" checked><i class="key plane"></i> Copper</label><label><input id="showTrace" type="checkbox" checked><i class="key trace"></i> Tracks</label><label><input id="showReturn" type="checkbox" checked><i class="key return"></i> Return</label><label><input id="showField" type="checkbox" checked> Field</label><label><input id="showRisk" type="checkbox" checked><i class="key risk"></i> Gaps</label><label id="explodeLabel" hidden><input id="explode" type="checkbox" checked> Explode layers</label></div>
+<div class="legend"><div class="small" id="legendTitle">Magnetic flux density · µT · shared logarithmic scale</div><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div></div>
+<div class="metrics"><div class="panel metric"><span>Trace peak</span><b id="fp">—</b></div><div class="panel metric"><span>With return</span><b id="cp">—</b></div><div class="panel metric"><span id="rlLabel">Peak sheet current</span><b id="rl">—</b></div><div class="panel metric"><span id="areaLabel">Mesh pitch</span><b id="area">—</b></div></div>
+<div class="notice" id="notice">Loading copper geometry…</div>
+<p class="small" style="margin-top:9px">The AC sheet model uses local heuristic inductance and fixed copper resistivity. It excludes mutual inductance, skin effect, dielectric coupling and radiation. Results are exploratory and do not predict EMC compliance.</p>
+</section></div></main>
+<script>
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d'),heat=document.createElement('canvas');
+let board=null,analysis=null,source='',dim='2d',mode='density',yaw=-.45,tilt=.8,zoom=1,pan=[0,0],transform=null,drag=null,serial=0,focusBounds=null;
+const stops=[[8,25,57],[21,70,154],[22,127,203],[21,199,199],[141,227,153],[243,228,92],[248,147,57],[231,67,64]];
+const fmt=n=>n==null?'—':Math.abs(n)>=100?n.toFixed(0):Math.abs(n)>=10?n.toFixed(1):n.toFixed(2);
+const length=p=>p.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+function color(t){let v=Math.max(0,Math.min(1,t))*7,i=Math.min(6,Math.floor(v)),f=v-i;return stops[i].map((n,k)=>Math.round(n+(stops[i+1][k]-n)*f))}
+function peak(){return Math.max(analysis?.forwardPeak||0,analysis?.combinedPeak||0,1e-9)}
+function scale(v){return Math.log1p(99*Math.max(0,v)/peak())/Math.log(100)}
+function unscale(t){return peak()*Math.expm1(t*Math.log(100))/99}
+function prepare(){
+ if(!analysis)return;
+ if(mode==='density'){
+  let d=analysis.density;if(!d){heat.width=0;$('ticks').replaceChildren();return}
+  heat.width=d.width;heat.height=d.height;let h=heat.getContext('2d'),img=h.createImageData(d.width,d.height),max=analysis.densityPeak||1;
+  d.values.forEach((v,i)=>{if(v==null)return;let rgb=color(Math.log1p(99*v/max)/Math.log(100));img.data.set([...rgb,255],4*i)});h.putImageData(img,0,0);
+  $('legendTitle').textContent='Sheet current |K| · A/m · logarithmic scale';$('bar').style.background='';
+  $('ticks').replaceChildren(...[0,.25,.5,.75,1].map(t=>{let s=document.createElement('span');s.textContent=fmt(max*Math.expm1(t*Math.log(100))/99);return s}));return;
+ }
+ let a=analysis,values=a[mode];if(!values?.length){heat.width=0;$('ticks').replaceChildren();return}
+ heat.width=a.width;heat.height=a.height;let h=heat.getContext('2d'),img=h.createImageData(a.width,a.height);
+ values.forEach((v,i)=>{let rgb;if(mode==='difference'){let f=Math.min(1,Math.abs(v)/peak());rgb=v<0?[Math.round(25+30*f),Math.round(40+150*f),Math.round(65+180*f)]:[Math.round(25+225*f),Math.round(40+90*f),Math.round(65-20*f)]}else rgb=color(scale(v));img.data.set([...rgb,255],4*i)});h.putImageData(img,0,0);
+ $('legendTitle').textContent=mode==='difference'?'With return − trace only · µT · linear difference':'Magnetic flux density · µT · shared logarithmic scale';
+ $('bar').style.background=mode==='difference'?'linear-gradient(90deg,#379afa,#192841,#fa822d)':'';
+ $('ticks').replaceChildren(...(mode==='difference'?[-peak(),0,peak()].map(fmt):[0,.25,.5,.75,1].map(t=>fmt(unscale(t)))).map(v=>{let s=document.createElement('span');s.textContent=v;return s}));
+}
+function bounds(){
+ let lo=[Infinity,Infinity],hi=[-Infinity,-Infinity],take=p=>{for(let k=0;k<2;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}};
+ for(let e of board?.edges||[]){take(e);take(e.slice(2))}
+ for(let t of board?.tracks||[]){take(t.a);take(t.b)}
+ for(let pl of board?.planes||[])for(let poly of pl.polygons)for(let p of poly)take(p);
+ if(!Number.isFinite(lo[0]))return [0,0,10,10];return [...lo,...hi];
+}
+function draw(){
+ let r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,W=r.width,H=r.height;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);if(!board)return;
+ let [x0,y0,x1,y1]=focusBounds||bounds(),cx=(x0+x1)/2,cy=(y0+y1)/2,ca=Math.cos(dim==='3d'?yaw:0),sa=Math.sin(dim==='3d'?yaw:0),ct=Math.cos(dim==='3d'?tilt:0),st=Math.sin(dim==='3d'?tilt:0),ex=dim==='3d'&&$('explode').checked?5:1;
+ const project=(x,y,z)=>[(x-cx)*ca-(y-cy)*sa,((x-cx)*sa+(y-cy)*ca)*ct-z*st*ex];
+ let corners=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]],pc=corners.flatMap(p=>[project(...p,-board.thickness),project(...p,analysis?Math.max(1,Number($('height').value)||1):1)]);
+ let maxx=Math.max(...pc.map(p=>Math.abs(p[0])),1),maxy=Math.max(...pc.map(p=>Math.abs(p[1])),1),s=Math.min((W-48)/(2*maxx),(H-40)/(2*maxy))*zoom;
+ const P=(p,z=0)=>{let q=project(p[0],p[1],z);return [W/2+pan[0]+q[0]*s,H/2+pan[1]+q[1]*s]};
+ transform={P,s,ca,sa,ct,st,ex,cx,cy,W,H};
+ const line=(pts,z,stroke,width,dash=[])=>{if(!pts.length)return;ctx.beginPath();pts.forEach((p,i)=>{let q=P(p,z);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])};
+ const polygon=(pts,z,fill,stroke)=>{if(!pts.length)return;ctx.beginPath();pts.forEach((p,i)=>{let q=P(p,z);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill('evenodd')}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
+ const rect=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+ polygon(rect,-board.thickness,'#102b2a','#315d54');polygon(rect,0,'#16352f','#4c7969');
+ const zfor=l=>board.layerZ?.[l]??0;
+ if($('showPlane').checked){for(let pl of board.planes)for(let poly of pl.polygons)polygon(poly,zfor(pl.layer),pl===board.planes[Number($('plane').value)]?'#477d63a0':'#31584966','#51856d70')}
+ for(let e of board.edges)line([e.slice(0,2),e.slice(2)],0,'#a5c9b0',1.3);
+ const a=analysis,path=board.paths[Number($('path').value)];
+ if($('showTrace').checked){for(let t of board.tracks)line([t.a,t.b],zfor(t.layer),'#98bba580',Math.max(1,s*.13));if(path)line(path.points,a?.traceZ??zfor(path.layer),'#e9f8ff',Math.max(2,s*.32))}
+ if($('showTrace').checked)for(let pad of board.pads){let q=P(pad.at);ctx.beginPath();ctx.arc(...q,Math.max(2,s*.45),0,Math.PI*2);ctx.fillStyle='#b9a56d';ctx.fill()}
+ for(let p of board.vias){let q=P(p);ctx.beginPath();ctx.arc(...q,Math.max(1.5,s*.25),0,Math.PI*2);ctx.fillStyle='#b9c6ad';ctx.fill()}
+ if(a&&$('showReturn').checked&&a.return){let r=a.return,z=a.planeZ;line(r,z,'#f6b95e',Math.max(2,s*.22));if(a.links[0]>0)line(r.slice(0,2),z,'#ffdb87',3,[3,4]);if(a.links[1]>0)line(r.slice(-2),z,'#ffdb87',3,[3,4]);}
+ if(a&&$('showRisk').checked)for(let u of a.unsupported)line(u,a.traceZ,'#ff6f65',Math.max(3,s*.45),[5,3]);
+ if(a&&$('showField').checked&&heat.width){let [l,t,rr,bb]=(mode==='density'?a.density:a).bounds,z=mode==='density'?a.planeZ:(a.probeZ??Number($('height').value)),origin=P([l,t],z),px=P([rr,t],z),py=P([l,bb],z);
+   ctx.save();ctx.globalAlpha=mode==='density'?.95:dim==='3d'?.72:.82;ctx.imageSmoothingEnabled=mode!=='density';ctx.transform((px[0]-origin[0])/heat.width,(px[1]-origin[1])/heat.width,(py[0]-origin[0])/heat.height,(py[1]-origin[1])/heat.height,origin[0],origin[1]);ctx.drawImage(heat,0,0);ctx.restore();
+ }
+ $('hint').textContent=dim==='3d'?'3D · drag to orbit · wheel to zoom':'XY · drag to pan · wheel to zoom';
+}
+function selectOptions(el,items){el.replaceChildren(...items.map(([v,t])=>new Option(t,String(v))))}
+function pathLabel(p,i){return '#'+i+' · '+p.net+' · '+p.layer+' · '+fmt(length(p.points))+' mm'}
+function setSeparation(){if(!board)return;let p=board.paths[Number($('path').value)],pl=board.planes[Number($('plane').value)];if(p&&pl){let d=Math.abs((board.layerZ?.[p.layer]??0)-(board.layerZ?.[pl.layer]??-board.thickness));if(d>0)$('sep').value=Number(d.toFixed(4))}}
+function filterPaths(selected){if(!board)return;let q=$('pathSearch').value.toLowerCase(),items=board.paths.map((p,i)=>[i,pathLabel(p,i)]).filter(([i,t])=>t.toLowerCase().includes(q));if(selected!=null&&!items.some(([i])=>String(i)===String(selected))&&board.paths[selected])items.unshift([Number(selected),pathLabel(board.paths[selected],selected)]);selectOptions($('path'),items);if(selected!=null)$('path').value=selected}
+async function post(url){let r=await fetch(url,{method:'POST',body:source});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+function clear(){analysis=null;heat.width=0;$('probe').style.display='none';for(let id of ['fp','cp','rl','area'])$(id).textContent='—';$('ticks').replaceChildren()}
+async function load(text,name){
+ let token=++serial;clear();board=null;source=text;$('filename').textContent=name;$('error').textContent='';$('status').textContent='Loading';
+ try{let b=await post('/api/board');if(token!==serial)return;board=b;if(!b.paths.length)throw Error('No straight track paths');$('pathSearch').value='';filterPaths(null);selectOptions($('plane'),b.planes.map((p,i)=>[i,p.net+' · '+p.layer]));if(!b.planes.length)$('plane').add(new Option('No filled copper zones',''));let pi=b.planes.findIndex(p=>/^(GND|GNDREF|\/GND)$/i.test(p.net));if(pi>=0)$('plane').value=pi;
+ let idx=b.paths.map((p,i)=>[p,i]).filter(([p])=>p.points[0].join()!=p.points.at(-1).join()&&!/gnd/i.test(p.net)).sort((a,b)=>length(b[0].points)-length(a[0].points))[0]?.[1]??0;
+ if(source.length>100000&&b.planes.length&&$('model').value==='sheet'){try{let suggestion=await post('/api/suggest?'+new URLSearchParams({plane:$('plane').value,window:$('window').value}));if(token!==serial)return;if(suggestion.path!=null)idx=suggestion.path}catch(_){}}
+ $('path').value=idx;setSeparation();resetView();await calculate();
+ }catch(e){$('error').textContent=e.message;$('status').textContent='Error';$('notice').textContent='Load a valid PCB and select a connected path.';draw()}
+}
+async function calculate(){
+ if(!board)return;let token=++serial;$('run').disabled=true;$('status').textContent='Calculating';$('error').textContent='';$('probe').style.display='none';
+ try{let sheet=$('model').value==='sheet';let q=new URLSearchParams({path:$('path').value,plane:$('plane').value||'999999',amps:$('amps').value,height:$('height').value,separation:$('sep').value,frequency:$('frequency').value,copper:$('copper').value,window:$('window').value});let a=await post((sheet?'/api/distributed?':'/api/analyze?')+q);if(token!==serial)return;analysis=a;
+ if(!sheet&&!a.return&&mode!=='forward'){mode='forward';activate('fieldmode',mode)}
+ $('fp').textContent=fmt(a.forwardPeak)+' µT';$('cp').textContent=a.combinedPeak==null?'—':fmt(a.combinedPeak)+' µT';$('rl').textContent=sheet?fmt(a.densityPeak)+' A/m':a.return?fmt(a.returnLength)+' mm':'—';$('area').textContent=sheet?fmt(a.pitch)+' mm':a.return||a.status==='closed-forward'?fmt(a.area)+' mm²':'—';
+ let ratio=a.length>0?a.returnLength/a.length:0,links=a.links||[0,0],n=$('notice');n.className='notice'+(a.status==='estimated'&&ratio<1.1&&!links.some(Boolean)&&!a.unsupported.length?' ok':'');
+ let message=a.status==='distributed'?(a.frequency===0?'DC resistive sheet. ':'AC complex sheet at '+a.frequency.toLocaleString()+' Hz. ')+'KCL residual '+a.residual.toExponential(2)+' · '+a.iterations+' iterations · '+a.activeCells.toLocaleString()+' connected cells. Assumed endpoint links '+links.map(fmt).join(' / ')+' mm. Verify actual contacts.':a.status==='estimated'?'Estimated return route. '+(ratio>1.1?'Detour '+ratio.toFixed(2)+'× forward length. ':'')+(a.unsupported.length?'Copper gaps under the trace are highlighted. ':'')+(links.some(v=>v>0)?'Assumed endpoint links: '+links.map(fmt).join(' / ')+' mm. ':'')+'Endpoint contacts are assumed; verify actual vias and connections.':a.status==='closed-forward'?'The selected path is closed. No separate plane return was added.':'No connected return route found on the selected filled zone. Trace-only field remains available.';
+ n.textContent=message;$('status').textContent='Calculated';prepare();if(source.length>100000)focusAnalysis();else draw();
+ }catch(e){if(token===serial){clear();$('error').textContent=e.message;$('status').textContent='Error';$('notice').textContent='No sheet result. Select another forward path or enlarge the mesh margin.';draw()}}finally{if(token===serial)$('run').disabled=false}
+}
+function activate(id,v){for(let b of $(id).querySelectorAll('button'))b.classList.toggle('active',b.dataset.mode===v)}
+function resetView(){yaw=-.45;tilt=.8;zoom=1;pan=[0,0];focusBounds=null;draw()}
+function focusAnalysis(){if(!analysis)return;focusBounds=analysis.density?.bounds||analysis.bounds;zoom=1;pan=[0,0];draw()}
+for(let b of $('dim').querySelectorAll('button'))b.onclick=()=>{dim=b.dataset.mode;activate('dim',dim);$('explodeLabel').hidden=dim!=='3d';resetView()};
+for(let b of $('fieldmode').querySelectorAll('button'))b.onclick=()=>{mode=b.dataset.mode;activate('fieldmode',mode);prepare();draw()};
+for(let id of ['showPlane','showTrace','showReturn','showField','showRisk','explode'])$(id).onchange=draw;
+for(let id of ['path','plane','amps','height','sep','frequency','copper','window'])$(id).oninput=()=>{$('status').textContent='Pending recalculation';$('probe').style.display='none'};
+$('path').addEventListener('change',setSeparation);$('plane').addEventListener('change',setSeparation);
+$('pathSearch').oninput=()=>{let selected=$('path').value;filterPaths(selected);let q=$('pathSearch').value.toLowerCase(),first=[...$('path').options].find(o=>o.text.toLowerCase().includes(q));if(first&&q){$('path').value=first.value;$('status').textContent='Pending recalculation'}};
+$('freqSlider').oninput=()=>{let v=Number($('freqSlider').value);$('frequency').value=v===0?0:Math.round(10**((v-1)*8/99));$('status').textContent='Pending recalculation'};
+$('frequency').addEventListener('input',()=>{let f=Number($('frequency').value);$('freqSlider').value=f<=0?0:Math.max(1,Math.min(100,1+99*Math.log10(Math.max(1,f))/8))});
+$('model').onchange=()=>{let sheet=$('model').value==='sheet';for(let el of document.querySelectorAll('.sheet'))el.hidden=!sheet;
+ let b=$('fieldmode').querySelector('[data-mode="density"]');b.hidden=!sheet;mode=sheet?'density':'combined';activate('fieldmode',mode);
+ $('rlLabel').textContent=sheet?'Peak sheet current':'Return length';$('areaLabel').textContent=sheet?'Mesh pitch':'Projected loop area';
+ $('modelHelp').textContent=sheet?'The sheet model solves complex current conservation within the mesh window. Its outer boundary is insulated. Local inductance is heuristic. Endpoint contacts are assumed.':'The filament model estimates a proximity-weighted route through filled copper. Endpoint contacts are assumed.';
+ clear();$('status').textContent='Pending recalculation';draw();};
+$('run').onclick=calculate;$('reset').onclick=resetView;$('focus').onclick=focusAnalysis;
+async function demo(which){let r=await fetch('/demo-'+which+'.kicad_pcb');if(!r.ok)throw Error('Demo unavailable');$('download').hidden=false;$('download').href='/demo-'+which+'.kicad_pcb';$('download').download='demo-'+which+'.kicad_pcb';$('window').value=16;await load(await r.text(),'demo-'+which+'.kicad_pcb')}
+$('demo').onchange=()=>demo($('demo').value).catch(e=>$('error').textContent=e.message);
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;$('demo').value='custom';$('download').hidden=true;await load(await f.text(),f.name);e.target.value=''};
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);$('probe').style.display='none'};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+c.onpointermove=e=>{if(drag){let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];if(dim==='3d'){yaw+=dx*.008;tilt=Math.max(.15,Math.min(1.35,tilt+dy*.008))}else{pan[0]+=dx;pan[1]+=dy}draw();return}
+ let p=$('probe');if(!analysis||!transform||!$('showField').checked){p.style.display='none';return}
+ let v=analysis.values||analysis[mode],r=c.getBoundingClientRect(),[x0,y0,x1,y1]=analysis.bounds,z=Number($('height').value)||1,P=transform.P,o=P([x0,y0],z),u=P([x1,y0],z),w=P([x0,y1],z),dx=e.clientX-r.left-o[0],dy=e.clientY-r.top-o[1],ax=u[0]-o[0],ay=u[1]-o[1],bx=w[0]-o[0],by=w[1]-o[1],det=ax*by-ay*bx;if(!det||!v?.length){p.style.display='none';return}let f=(dx*by-dy*bx)/det,g=(ax*dy-ay*dx)/det;if(f<0||f>1||g<0||g>1){p.style.display='none';return}let i=Math.round(f*(analysis.width-1)),j=Math.round(g*(analysis.height-1));p.textContent=fmt(x0+f*(x1-x0))+', '+fmt(y0+g*(y1-y0))+' mm · '+fmt(v[j*analysis.width+i])+' µT';p.style.display='block';p.style.left=Math.max(0,Math.min(e.clientX-r.left+10,r.width-p.offsetWidth-4))+'px';p.style.top=Math.max(0,e.clientY-r.top-32)+'px'};
+c.onpointerleave=()=>$('probe').style.display='none';c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.3,Math.min(8,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});
+const fieldMove=c.onpointermove;
+c.onpointermove=e=>{
+ if(mode!=='density'||drag){fieldMove(e);return}
+ let p=$('probe'),d=analysis?.density;if(!d||!transform||!$('showField').checked){p.style.display='none';return}
+ let r=c.getBoundingClientRect(),[x0,y0,x1,y1]=d.bounds,P=transform.P,z=analysis.planeZ;
+ let o=P([x0,y0],z),u=P([x1,y0],z),v=P([x0,y1],z),dx=e.clientX-r.left-o[0],dy=e.clientY-r.top-o[1],ax=u[0]-o[0],ay=u[1]-o[1],bx=v[0]-o[0],by=v[1]-o[1],det=ax*by-ay*bx;
+ if(!det){p.style.display='none';return}
+ let f=(dx*by-dy*bx)/det,g=(ax*dy-ay*dx)/det;
+ if(f<0||f>=1||g<0||g>=1){p.style.display='none';return}
+ let val=d.values[Math.floor(g*d.height)*d.width+Math.floor(f*d.width)];
+ if(val==null){p.style.display='none';return}
+ p.textContent=fmt(x0+f*(x1-x0))+', '+fmt(y0+g*(y1-y0))+' mm · '+fmt(val)+' A/m';
+ p.style.display='block';p.style.left=Math.max(0,Math.min(e.clientX-r.left+10,r.width-p.offsetWidth-4))+'px';p.style.top=Math.max(0,e.clientY-r.top-32)+'px';
+};
+new ResizeObserver(draw).observe($('stage'));demo('slotted').catch(e=>$('error').textContent=e.message);
+</script></body></html>
