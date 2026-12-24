@@ -1,12 +1,37 @@
 # FluxScope
 
-FluxScope is a local KiCad copper and magnetic-field workstation. It runs a
-Rust HTTP server and renders interactive 2D and orthographic 3D views in the
-browser. No external services or dependencies are required.
+Inspect return paths, sheet current and magnetic fields on a KiCad PCB.
+Run FluxScope inside the PCB Editor or explore a board in a local browser.
+Both editions include the Rust solver and process board data locally.
 
-## Download for Windows
+## Install in KiCad 9 or 10 on Windows x64
 
-**[Download FluxScope v0.1.0 for Windows x64](https://github.com/FrancoLopez0/FluxScope/releases/download/v0.1.0/FluxScope-v0.1.0-windows-x64.zip)**
+**[Download the FluxScope v0.2.0 installer](https://github.com/FrancoLopez0/FluxScope/releases/download/v0.2.0/FluxScope-v0.2.0-KiCad-Setup-x64.exe)**
+· [Manual plugin ZIP](https://github.com/FrancoLopez0/FluxScope/releases/download/v0.2.0/FluxScope-v0.2.0-KiCad-x64.zip)
+· [Release and SHA-256 checksums](https://github.com/FrancoLopez0/FluxScope/releases/tag/v0.2.0)
+
+1. Close KiCad. The installer is unsigned. Verify your download against
+   `SHA256SUMS.txt` with `Get-FileHash .\FluxScope-v0.2.0-KiCad-Setup-x64.exe`.
+2. Run the installer, choose the KiCad version and check the displayed folder.
+   Click **Install** or **Update**. Repeat for a second version if needed.
+   Installation is per user and requires no administrator rights.
+3. Open a board in PCB Editor. Refill zones, select one straight track segment
+   and choose **Tools → External Plugins → FluxScope**.
+4. In **Analysis**, choose a reference zone, current and frequency, then click
+   **Calculate**. Compare the field with and without the return path.
+   Use **Layers** to check coverage, **Actual copper** to inspect a layer
+   and **Coupling** to screen nearby traces for induced voltage.
+
+If the menu entry is missing, check that `fluxscope\__init__.py` is directly
+under the selected version's `scripting\plugins` directory and restart KiCad.
+For custom KiCad data directories, use the manual ZIP. To uninstall, close
+KiCad and remove only the `fluxscope` folder from that plugins directory.
+See the [plugin guide](kicad-plugin/README.md) for backup recovery,
+troubleshooting, model assumptions and controls.
+
+## Standalone browser edition
+
+**[Download the portable Windows x64 ZIP](https://github.com/FrancoLopez0/FluxScope/releases/download/v0.2.0/FluxScope-v0.2.0-windows-x64.zip)**
 
 1. Extract the ZIP to a folder.
 2. Double-click `fluxscope.exe`.
@@ -28,7 +53,7 @@ Then open http://127.0.0.1:8788. If the page does not load, check the console
 for the listening address or an error. The release checksum is published
 alongside the ZIP in `SHA256SUMS.txt`.
 
-## Quick start
+### Browser quick start
 
 The slotted-ground demo opens automatically. Compare it with **Demo · solid
 GND**, change the frequency from DC to an AC value, and select **Calculate
@@ -39,14 +64,7 @@ Use **Open PCB** to load a KiCad board with filled copper zones. Choose a
 forward path and its return zone, then calculate. Search by net or path ID.
 Check the contact assumptions and mesh pitch before interpreting the result.
 
-## Build from source
-
-Install stable Rust and run `cargo run --release`. Open
-http://127.0.0.1:8787. Set `FLUXSCOPE_PORT` to use another loopback port.
-Board contents are processed locally.
-
-Open a KiCad PCB with filled zones, choose a forward path and a return zone,
-then calculate. Search paths by net or stable board-local ID. On larger boards
+On larger boards
 the app suggests a path with a connected mesh when one can be found. Use
 **Focus analysis** for the local mesh and **Full board** for the overview.
 Drag to pan or orbit and use the wheel to zoom. Toggle layers and switch between
@@ -92,8 +110,19 @@ actual contact topology and most drawing primitives are excluded. Copper layer
 centers are read from the KiCad stackup when present and otherwise estimated
 from board thickness.
 
-## Verification
+## Build and verify
 
-Run `cargo test` for parser, field, continuity, disconnected-island, slot,
-stitched-hole and frequency-distribution tests. Run `cargo build --release`
-for the optimized executable.
+With stable Rust, use `cargo run --release` for the browser edition.
+To package on Windows x64, install the Rust MSVC toolchain, Visual Studio
+C++ Build Tools with a Windows SDK and the .NET Framework 4.x C# compiler.
+From the repository root in PowerShell, run
+
+```powershell
+cargo test --locked --target x86_64-pc-windows-msvc
+.\packaging\windows\build.ps1
+```
+
+The script builds the solver and installer, checks fresh install, update
+and rollback under `target`, and writes the installer, two ZIPs and
+`SHA256SUMS.txt` to `target/release-assets`. See the
+[plugin tests](kicad-plugin/README.md#source-verification) for KiCad integration.

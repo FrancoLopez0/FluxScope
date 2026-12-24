@@ -385,7 +385,8 @@ pub fn api(route:&str,body:&str,params:&HashMap<&str,&str>)->Result<String,Strin
     }
     if route=="/api/distributed" {
         return distributed::analyze(&b,&ps,idx("path"),idx("plane"),num("amps",1.),
-            num("height",1.),num("separation",b.thickness),num("frequency",100000.),num("copper",35.),num("window",12.));
+            num("height",1.),num("separation",b.thickness),num("frequency",100000.),num("copper",35.),
+            num("window",12.),num("lateral",0.5),num("contact",2.));
     }
     analyze(&b,&ps,idx("path"),idx("plane"),num("amps",1.),num("height",1.),num("separation",b.thickness))
 }

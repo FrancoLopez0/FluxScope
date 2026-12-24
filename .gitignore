@@ -1,2 +1,4 @@
 /target/
 *.kicad_prl
+__pycache__/
+*.pyc

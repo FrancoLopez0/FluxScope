@@ -25,8 +25,8 @@ struct Mesh {
     pitch:f64, w:usize, h:usize, origin:P, links:[f64;2],
 }
 // A contact may begin outside copper (an assumed via/contact link). Only the
-// initial non-copper interval may be bridged, and it must be at most 2 mm.
-fn contact_gap(a:P,b:P,plane:&Plane)->Option<f64> {
+// initial non-copper interval may be bridged, within the assumed radius.
+fn contact_gap(a:P,b:P,plane:&Plane,max_gap:f64)->Option<f64> {
     let d=[b[0]-a[0],b[1]-a[1]];
     let cross=|u:P,v:P|u[0]*v[1]-u[1]*v[0];
     let mut ts=vec![0.,1.];
@@ -48,9 +48,9 @@ fn contact_gap(a:P,b:P,plane:&Plane)->Option<f64> {
         else if entered {return None}
         else {gap+=dist(a,b)*(t[1]-t[0]);}
     }
-    if entered && gap<=2.+1e-8 {Some(gap)} else {None}
+    if entered && gap<=max_gap+1e-8 {Some(gap)} else {None}
 }
-fn mesh(plane:&Plane,path:&[P],frequency:f64,copper_um:f64,separation:f64,margin:f64)->Result<Mesh,String> {
+fn mesh(plane:&Plane,path:&[P],frequency:f64,copper_um:f64,separation:f64,margin:f64,contact_radius:f64)->Result<Mesh,String> {
     let mut lo=[f64::INFINITY;2];let mut hi=[f64::NEG_INFINITY;2];
     for poly in &plane.polygons {for p in poly {for k in 0..2 {lo[k]=lo[k].min(p[k]);hi[k]=hi[k].max(p[k]);}}}
     if !lo[0].is_finite() {return Err("Selected plane has no filled copper".into())}
@@ -99,12 +99,20 @@ fn mesh(plane:&Plane,path:&[P],frequency:f64,copper_um:f64,separation:f64,margin
     }
     let candidates=|p:P| {
         let on=copper(p,plane);
-        (0..points.len()).filter_map(|i| {
-            if !grid.valid[i] || dist(p,points[i])>2.+1.5*pitch {return None}
+        let mut near:Vec<_>=(0..points.len()).filter(|&i|grid.valid[i] &&
+            dist(p,points[i])<=contact_radius+1.5*pitch).collect();
+        near.sort_by(|&a,&b|dist(p,points[a]).total_cmp(&dist(p,points[b])));
+        // Both ends of a short trace may snap to the same node. Keep the
+        // second closest valid alternative on each island for that case.
+        let mut counts=vec![0u8;label];
+        let mut found=Vec::new();
+        for i in near {
+            if counts[component[i]]==2 {continue}
             let gap=if on {if grid.clear_move(p,points[i]) {Some(0.)} else {None}}
-                else {contact_gap(p,points[i],plane)};
-            gap.map(|g|(i,g))
-        }).collect::<Vec<_>>()
+                else {contact_gap(p,points[i],plane,contact_radius)};
+            if let Some(g)=gap {found.push((i,g));counts[component[i]]+=1;}
+        }
+        found
     };
     let sources=candidates(end);let sinks=candidates(start);
     let mut pair=None;let mut best=f64::INFINITY;
@@ -116,8 +124,8 @@ fn mesh(plane:&Plane,path:&[P],frequency:f64,copper_um:f64,separation:f64,margin
     let (source,sink,source_gap,sink_gap)=pair.ok_or_else(||{
         let nearest=|p:P| plane.polygons.iter().flat_map(|poly| (0..poly.len()).map(move |i|
             line_dist(p,poly[i],poly[(i+1)%poly.len()]))).fold(f64::INFINITY,f64::min);
-        format!("No connected copper mesh contacts within 2 mm of both endpoints (candidates {}/{}, nearest boundaries {:.2}/{:.2} mm, pitch {:.2} mm)",
-            sources.len(),sinks.len(),nearest(end),nearest(start),pitch)
+        format!("No connected copper contacts within {contact_radius:.1} mm of both endpoints (nearest boundaries {:.2}/{:.2} mm). Increase the assumed contact radius only for a hypothetical connection.",
+            nearest(end),nearest(start))
     })?;
     let mut active=vec![false;points.len()];let mut stack=vec![source];active[source]=true;
     while let Some(i)=stack.pop() {for &(j,_) in &adjacent[i] {if !active[j] {active[j]=true;stack.push(j);}}}
@@ -185,32 +193,36 @@ pub(super) fn suggest(b:&Board,ps:&[Path],plane_idx:usize,margin:f64)->Option<us
     for (i,p) in candidates {
         if !near(p.points[0]) || !near(*p.points.last().unwrap()) {continue}
         tries+=1;
-        if mesh(plane,&p.points,0.,35.,b.thickness.max(0.01),margin).is_ok() {return Some(i)}
+        if mesh(plane,&p.points,0.,35.,b.thickness.max(0.01),margin,2.).is_ok() {return Some(i)}
         if tries>=12 {break}
     }
     None
 }
 
 pub(super) fn analyze(b:&Board,ps:&[Path],path_idx:usize,plane_idx:usize,amps:f64,
-    height:f64,separation:f64,frequency:f64,copper_um:f64,margin:f64)->Result<String,String> {
+    height:f64,separation:f64,frequency:f64,copper_um:f64,margin:f64,lateral:f64,contact_radius:f64)->Result<String,String> {
     if !amps.is_finite() || amps.abs()>1000. || !height.is_finite() || !(0.05..=100.).contains(&height) ||
-       !separation.is_finite() || !(0.01..=100.).contains(&separation) ||
+       !separation.is_finite() || !(0. ..=100.).contains(&separation) ||
        !frequency.is_finite() || !(0. ..=1e8).contains(&frequency) ||
        !copper_um.is_finite() || !(1. ..=500.).contains(&copper_um) ||
-       !margin.is_finite() || !(2. ..=100.).contains(&margin) {
+       !margin.is_finite() || !(2. ..=100.).contains(&margin) ||
+       !lateral.is_finite() || !(0.01..=100.).contains(&lateral) ||
+       !contact_radius.is_finite() || !(0.05..=10.).contains(&contact_radius) {
         return Err("Invalid current, frequency, copper thickness or geometry".into())
     }
     let path=ps.get(path_idx).ok_or("Select a forward track path")?;
     if path.points.len()>1000 {return Err("Forward path exceeds 999 segments".into())}
     let plane=b.planes.get(plane_idx).ok_or("Select a filled return zone")?;
-    if path.layer==plane.layer {return Err("Forward track and return plane must be on different copper layers".into())}
+    let coplanar=path.layer==plane.layer;
+    if coplanar && path.net==plane.net {return Err("The selected track and reference zone share the same net. Select a different return net.".into())}
+    if !coplanar && separation<0.01 {return Err("Interlayer separation must be positive".into())}
     if key(path.points[0])==key(*path.points.last().unwrap()) {
         return Err("Select an open forward path for the distributed return model".into())
     }
     let z=z_for(b,&path.layer);
-    let pz=if z_for(b,&plane.layer)>z {z+separation} else {z-separation};
+    let pz=if coplanar {z} else if z_for(b,&plane.layer)>z {z+separation} else {z-separation};
     if pz>1e-8 {return Err("Modeled return plane lies above the board; reduce layer separation".into())}
-    let m=mesh(plane,&path.points,frequency,copper_um,separation,margin)?;
+    let m=mesh(plane,&path.points,frequency,copper_um,if coplanar {lateral} else {separation},margin,contact_radius)?;
     let (volts,it,residual)=solve(&m)?;
     let currents:Vec<C>=m.edges.iter().map(|e|(volts[e.a]-volts[e.b])*e.y).collect();
     let mut kx=vec![C::default();m.points.len()];let mut ky=kx.clone();
@@ -260,7 +272,7 @@ pub(super) fn analyze(b:&Board,ps:&[Path],path_idx:usize,plane_idx:usize,amps:f6
     }}
     let nums=|v:&[f64]|v.iter().map(|n|format!("{n:.4}")).collect::<Vec<_>>().join(",");
     let d= m.pitch*0.5;
-    Ok(format!("{{\"status\":\"distributed\",\"return\":null,\"links\":[{},{}],\"traceZ\":{z},\"planeZ\":{pz},\"probeZ\":{height},\"frequency\":{frequency},\"iterations\":{it},\"residual\":{residual},\"pitch\":{},\"densityPeak\":{density_peak},\"activeCells\":{},\"length\":{},\"returnLength\":null,\"area\":null,\"unsupported\":[],\"bounds\":[{},{},{},{}],\"width\":{w},\"height\":{h},\"forwardPeak\":{fp},\"combinedPeak\":{cp},\"forward\":[{}],\"combined\":[{}],\"difference\":[{}],\"density\":{{\"width\":{},\"height\":{},\"bounds\":[{},{},{},{}],\"values\":[{}]}}}}",
+    Ok(format!("{{\"status\":\"distributed\",\"coplanar\":{coplanar},\"lateralScale\":{lateral},\"return\":null,\"links\":[{},{}],\"traceZ\":{z},\"planeZ\":{pz},\"probeZ\":{height},\"frequency\":{frequency},\"iterations\":{it},\"residual\":{residual},\"pitch\":{},\"densityPeak\":{density_peak},\"activeCells\":{},\"length\":{},\"returnLength\":null,\"area\":null,\"unsupported\":[],\"bounds\":[{},{},{},{}],\"width\":{w},\"height\":{h},\"forwardPeak\":{fp},\"combinedPeak\":{cp},\"forward\":[{}],\"combined\":[{}],\"difference\":[{}],\"density\":{{\"width\":{},\"height\":{},\"bounds\":[{},{},{},{}],\"values\":[{}]}}}}",
         m.links[0],m.links[1],m.pitch,m.active.iter().filter(|&&v|v).count(),
         path.points.windows(2).map(|q|dist(q[0],q[1])).sum::<f64>(),
         lo[0],lo[1],hi[0],hi[1],nums(&fvals),nums(&cvals),nums(&diffs),
@@ -278,8 +290,8 @@ mod tests {
     #[test]
     fn dc_conserves_current_and_ac_concentrates_under_trace() {
         let path=[[1.,2.],[7.,2.]];
-        let dc=mesh(&rectangle(),&path,0.,35.,0.5,8.).unwrap();
-        let ac=mesh(&rectangle(),&path,100_000.,35.,0.5,8.).unwrap();
+        let dc=mesh(&rectangle(),&path,0.,35.,0.5,8.,2.).unwrap();
+        let ac=mesh(&rectangle(),&path,100_000.,35.,0.5,8.,2.).unwrap();
         let concentration=|m:&Mesh| {
             let (v,_,r)=solve(m).unwrap();assert!(r<1e-5);
             let mut near=0.;let mut all=0.;
@@ -304,11 +316,49 @@ mod tests {
         assert!(!copper([5.,5.],&p));
     }
     #[test]
+    fn contact_search_reaches_past_a_nearer_island() {
+        let plane=Plane {net:"GND".into(),layer:"B.Cu".into(),polygons:vec![
+            vec![[0.,0.],[4.,0.],[4.,6.],[0.,6.]],
+            vec![[7.,0.],[12.,0.],[12.,6.],[7.,6.]]
+        ]};
+        // More than 256 nodes on the left are closer to the start, but
+        // only the right island connects to the other end of the trace.
+        let path=[[4.1,3.],[10.,3.]];
+        let m=mesh(&plane,&path,0.,35.,1.6,12.,3.).unwrap();
+        assert!((m.links[1]-2.9).abs()<1e-8);
+        assert!(mesh(&plane,&path,0.,35.,1.6,12.,2.8).is_err());
+    }
+    #[test]
+    fn short_trace_uses_distinct_nearby_contacts() {
+        let plane=Plane {net:"GND".into(),layer:"B.Cu".into(),
+            polygons:vec![vec![[0.,0.],[18.,0.],[18.,18.],[0.,18.]]]};
+        let path=[[8.95,9.],[9.05,9.]];
+        let m=mesh(&plane,&path,0.,35.,1.6,12.,2.).unwrap();
+        assert_ne!(m.source,m.sink);
+        assert_eq!(m.links,[0.,0.]);
+        let total=dist(path[0],m.points[m.sink])+dist(path[1],m.points[m.source]);
+        assert!((total-0.15).abs()<1e-8);
+        assert!(mesh(&plane,&[[-2.01,9.],[1.,9.]],0.,35.,1.6,12.,2.).is_err());
+    }
+    #[test]
     fn rejects_disconnected_contacts() {
         let p=Plane {net:"GND".into(),layer:"B.Cu".into(),polygons:vec![
             vec![[0.,0.],[3.,0.],[3.,4.],[0.,4.]],
             vec![[5.,0.],[8.,0.],[8.,4.],[5.,4.]]
         ]};
-        assert!(mesh(&p,&[[1.,2.],[7.,2.]],0.,35.,1.6,8.).is_err());
+        assert!(mesh(&p,&[[1.,2.],[7.,2.]],0.,35.,1.6,8.,2.).is_err());
+    }
+    #[test]
+    fn coplanar_return_requires_explicit_contact_allowance() {
+        let pcb=r#"(kicad_pcb (general (thickness 1.6))
+          (layers (0 "F.Cu" signal) (31 "B.Cu" signal))
+          (segment (start -6.38 2) (end -2.89 8) (layer "B.Cu") (net "SIGNAL"))
+          (zone (net "GND") (layer "B.Cu")
+            (filled_polygon (layer "B.Cu") (pts (xy 0 0)(xy 10 0)(xy 10 10)(xy 0 10)))))"#;
+        let b=board(pcb).unwrap();let ps=paths(&b);
+        assert!(analyze(&b,&ps,0,0,1.,1.,0.,0.,35.,12.,0.5,2.).is_err());
+        let result=analyze(&b,&ps,0,0,1.,1.,0.,100_000.,35.,12.,0.5,8.).unwrap();
+        assert!(result.contains("\"coplanar\":true"));
+        assert!(result.contains("\"traceZ\":-1.6,\"planeZ\":-1.6"));
     }
 }

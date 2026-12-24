@@ -151,7 +151,7 @@ fn scan(body: &str, net: &str, amps: f64, height: f64) -> Result<String,String> 
     let vs = vals.iter().map(|v| format!("{v:.3}")).collect::<Vec<_>>().join(",");
     Ok(format!("{{\"nets\":[{ns}],\"net\":{},\"bounds\":[{},{},{},{}],\"width\":{w},\"height\":{h},\"peak\":{peak:.3},\"paths\":{paths},\"open\":{open},\"segments\":[{ss}],\"values\":[{vs}]}}",esc(&selected),lo[0],lo[1],hi[0],hi[1]))
 }
-fn serve(mut stream: TcpStream) {
+fn serve(mut stream: TcpStream, session: Option<&str>) {
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(10)));
     let mut buf = Vec::new(); let mut tmp=[0u8;8192]; let mut end=None;
     loop {
@@ -168,6 +168,17 @@ fn serve(mut stream: TcpStream) {
     let e=end.unwrap(); let head=String::from_utf8_lossy(&buf[..e]);
     let path=head.split_whitespace().nth(1).unwrap_or("/");
     let (route,query)=path.split_once('?').unwrap_or((path,""));
+    if let Some(expected)=session {
+        let supplied=head.lines().skip(1).filter_map(|l|l.split_once(':'))
+            .find(|(name,_)|name.eq_ignore_ascii_case("x-fluxscope-token"))
+            .map(|(_,value)|value.trim()).unwrap_or("");
+        let valid=supplied.len()==expected.len() && supplied.bytes().zip(expected.bytes())
+            .fold(0u8,|diff,(a,b)|diff|(a^b))==0;
+        if !valid || !head.starts_with("POST ") || !matches!(route,"/api/board"|"/api/distributed"|"/api/analyze") {
+            let _=stream.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            return
+        }
+    }
     let params: std::collections::HashMap<_,_> = query.split('&').filter_map(|x| x.split_once('=')).collect();
     let (status,ct,data)=match route {
         "/" => ("200 OK","text/html; charset=utf-8",include_str!("workstation.html").to_owned()),
@@ -202,10 +213,27 @@ fn decode(s: &str) -> Option<String> {
     String::from_utf8(v).ok()
 }
 fn main() -> std::io::Result<()> {
+    if std::env::args().any(|a|a=="--plugin-session") {
+        let mut token=String::new();
+        std::io::stdin().read_line(&mut token)?;
+        let token=token.trim().to_owned();
+        if token.len()!=64 || !token.bytes().all(|c|c.is_ascii_hexdigit()) {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput,"Invalid session token"))
+        }
+        let listener=TcpListener::bind(("127.0.0.1",0))?;
+        println!("PORT {}",listener.local_addr()?.port());std::io::stdout().flush()?;
+        // The parent keeps stdin open for the session. EOF also handles a
+        // crashed editor, so the helper does not remain running indefinitely.
+        thread::spawn(|| {let mut rest=Vec::new();let _=std::io::stdin().read_to_end(&mut rest);std::process::exit(0);});
+        for stream in listener.incoming().flatten() {
+            let token=token.clone();thread::spawn(move || serve(stream,Some(&token)));
+        }
+        return Ok(())
+    }
     let port=std::env::var("FLUXSCOPE_PORT").ok().and_then(|v|v.parse::<u16>().ok()).unwrap_or(8787);
     let listener=TcpListener::bind(("127.0.0.1",port))?;
     println!("FluxScope running at http://127.0.0.1:{port}");
-    for stream in listener.incoming().flatten() { thread::spawn(move || serve(stream)); }
+    for stream in listener.incoming().flatten() { thread::spawn(move || serve(stream,None)); }
     Ok(())
 }
 
